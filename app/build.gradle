@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.example.rustpocket'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.example.rustpocket'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    sourceSets { main { jniLibs.srcDirs = ['src/main/jniLibs'] } }
+}
