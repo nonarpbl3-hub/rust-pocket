@@ -18,8 +18,12 @@ jobs:
           java-version: '17'
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-      - name: Install Android NDK
-        run: sdkmanager 'ndk;27.2.12479018'
+      - name: Install Android SDK components
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -28,9 +32,9 @@ jobs:
         run: cargo install cargo-ndk --locked
       - name: Build Rust native library
         working-directory: rust
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
-        run: cargo ndk -t arm64-v8a -p 23 build --release
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          cargo ndk -t arm64-v8a -p 23 build --release
       - name: Copy native library
         run: |
           mkdir -p app/src/main/jniLibs/arm64-v8a
