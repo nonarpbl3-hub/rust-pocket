@@ -4,21 +4,21 @@ plugins {
 }
 
 android {
-    namespace 'com.example.rustpocket'
+    namespace 'com.nonarpbl3.skyrimlauncher'
     compileSdk 35
+
     defaultConfig {
-        applicationId 'com.example.rustpocket'
+        applicationId 'com.nonarpbl3.skyrimlauncher'
         minSdk 23
-        targetSdk 35
-        versionCode 3
-        versionName '1.2'
+        targetSdk 32
+        versionCode 1
+        versionName '0.1.0'
     }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = '17'
-    }
+    kotlinOptions { jvmTarget = '17' }
     sourceSets { main { jniLibs.srcDirs = ['src/main/jniLibs'] } }
 }
