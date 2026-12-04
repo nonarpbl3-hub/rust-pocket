@@ -2,6 +2,8 @@ package com.example.rustpocket
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.graphics.Color
 import android.view.Gravity
 import android.widget.Button
@@ -9,48 +11,112 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 class MainActivity : Activity() {
-    companion object {
-        init { System.loadLibrary("rustpocket") }
+    private val handler = Handler(Looper.getMainLooper())
+    private var score = 0
+    private var secondsLeft = 20
+    private var playing = false
+
+    private lateinit var scoreView: TextView
+    private lateinit var timerView: TextView
+    private lateinit var tapButton: Button
+    private lateinit var startButton: Button
+
+    private val tick = object : Runnable {
+        override fun run() {
+            if (!playing) return
+            secondsLeft--
+            timerView.text = "Время: $secondsLeft"
+            if (secondsLeft <= 0) {
+                playing = false
+                tapButton.isEnabled = false
+                startButton.isEnabled = true
+                startButton.text = "Ещё раз"
+                timerView.text = "Время вышло!"
+            } else {
+                handler.postDelayed(this, 1000)
+            }
+        }
     }
-    private external fun nativeGetCount(): Int
-    private external fun nativeIncrement(): Int
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(32, 32, 32, 32)
+            setPadding(28, 28, 28, 28)
             setBackgroundColor(Color.rgb(16, 24, 40))
         }
+
         val title = TextView(this).apply {
-            text = "Rust Pocket"
-            textSize = 30f
+            text = "НАБЕРИ МАКСИМУМ"
+            textSize = 25f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
-        val subtitle = TextView(this).apply {
-            text = "A tiny Android app powered by Rust"
-            textSize = 16f
+
+        scoreView = TextView(this).apply {
+            textSize = 42f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(0, 28, 0, 8)
+            text = "Очки: 0"
+        }
+
+        timerView = TextView(this).apply {
+            textSize = 22f
             setTextColor(Color.LTGRAY)
             gravity = Gravity.CENTER
+            text = "Время: 20"
+            setPadding(0, 0, 0, 28)
         }
-        val counter = TextView(this).apply {
-            textSize = 56f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(0, 36, 0, 36)
+
+        tapButton = Button(this).apply {
+            text = "ЖМИ!"
+            textSize = 26f
+            isEnabled = false
+            setOnClickListener {
+                if (playing) {
+                    score++
+                    scoreView.text = "Очки: $score"
+                }
+            }
         }
-        fun refresh() { counter.text = nativeGetCount().toString() }
-        val button = Button(this).apply {
-            text = "Add one"
-            setOnClickListener { nativeIncrement(); refresh() }
+
+        startButton = Button(this).apply {
+            text = "Старт"
+            textSize = 18f
+            setOnClickListener { startGame() }
         }
+
         root.addView(title)
-        root.addView(subtitle)
-        root.addView(counter)
-        root.addView(button)
+        root.addView(scoreView)
+        root.addView(timerView)
+        root.addView(tapButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 100
+        ))
+        root.addView(startButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 64
+        ).apply { topMargin = 20 })
+
         setContentView(root)
-        refresh()
+    }
+
+    private fun startGame() {
+        handler.removeCallbacks(tick)
+        score = 0
+        secondsLeft = 20
+        playing = true
+        scoreView.text = "Очки: 0"
+        timerView.text = "Время: 20"
+        tapButton.isEnabled = true
+        startButton.isEnabled = false
+        startButton.text = "Игра идёт"
+        handler.postDelayed(tick, 1000)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(tick)
+        super.onDestroy()
     }
 }
