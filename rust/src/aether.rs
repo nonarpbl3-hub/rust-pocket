@@ -3,7 +3,7 @@ use std::convert::TryInto;
 const MAGIC: &[u8; 4] = b"AETH";
 const VERSION: u16 = 1;
 const HEADER_LEN: usize = 20;
-const MAX_INPUT: u64 = 512 * 1024 * 1024;
+const MAX_INPUT: u64 = 48 * 1024 * 1024;
 const CONTEXT_MODELS: usize = 8;
 const MODEL_COUNT: usize = 9;
 const TABLE_BITS: usize = 15;
