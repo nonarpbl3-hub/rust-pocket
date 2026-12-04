@@ -58,7 +58,7 @@ struct Prediction {
 struct AetherModel {
     history: Vec<u8>,
     tables: Vec<Vec<Counter>>,
-    weights: [[u32; MODEL_COUNT]; 8],
+    weights: [[u32; MODEL_COUNT]; 32],
     apm: [u16; 33],
     match_table: Vec<u32>,
     match_position: Option<usize>,
@@ -81,7 +81,7 @@ impl AetherModel {
         Self {
             history: Vec::with_capacity(capacity.min(1 << 20)),
             tables,
-            weights: [[4096; MODEL_COUNT]; 8],
+            weights: [[4096; MODEL_COUNT]; 32],
             apm,
             match_table: vec![u32::MAX; MATCH_SIZE],
             match_position: None,
