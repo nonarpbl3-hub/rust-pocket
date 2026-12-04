@@ -4,15 +4,16 @@ plugins {
 }
 
 android {
-    namespace 'com.nonarpbl3.cyberdeck'
+    namespace 'com.nonarpbl3.aether'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.nonarpbl3.cyberdeck'
+        applicationId 'com.nonarpbl3.aether'
         minSdk 23
         targetSdk 35
         versionCode 1
         versionName '1.0.0'
+        ndk { abiFilters 'arm64-v8a' }
     }
 
     compileOptions {
