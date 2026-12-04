@@ -1,0 +1,47 @@
+name: Build Android APK
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android NDK
+        run: sdkmanager 'ndk;27.2.12479018'
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - name: Build Rust native library
+        working-directory: rust
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: cargo ndk -t arm64-v8a -p 23 build --release
+      - name: Copy native library
+        run: |
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          cp rust/target/aarch64-linux-android/release/librustpocket.so app/src/main/jniLibs/arm64-v8a/
+      - name: Build APK
+        run: gradle --no-daemon assembleDebug
+      - name: Verify APK
+        run: test -s app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-pocket-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
