@@ -1,10 +1,10 @@
 [package]
-name = "cyberdeck-native"
+name = "aether-native"
 version = "1.0.0"
 edition = "2021"
 
 [lib]
-name = "cyberdeck"
+name = "aether"
 crate-type = ["cdylib"]
 
 [dependencies]
