@@ -40,7 +40,7 @@ class MainActivity : Activity() {
     private var pendingOutputName = "AETHER-archive.aeth"
     private var pendingEntries: List<Pair<String, ByteArray>> = emptyList()
 
-    private val background = 0xFF08121F.toInt()
+    private val pageBackground = 0xFF08121F.toInt()
     private val panel = 0xFF14243A.toInt()
     private val outline = 0xFF29435D.toInt()
     private val cyan = 0xFF51E2D5.toInt()
@@ -49,11 +49,11 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = background
-        window.navigationBarColor = background
+        window.statusBarColor = pageBackground
+        window.navigationBarColor = pageBackground
 
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(background)
+            setBackgroundColor(pageBackground)
             isFillViewport = true
         }
         val page = LinearLayout(this).apply {
@@ -362,7 +362,7 @@ class MainActivity : Activity() {
         text = value
         textSize = 13f
         isAllCaps = false
-        setTextColor(if (secondary) white else background)
+        setTextColor(if (secondary) white else pageBackground)
         setBackgroundColor(if (secondary) panel else cyan)
         stateListAnimator = null
         layoutParams = LinearLayout.LayoutParams(-1, dp(56))
