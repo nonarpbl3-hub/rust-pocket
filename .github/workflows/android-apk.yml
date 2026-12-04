@@ -36,7 +36,8 @@ jobs:
         working-directory: rust
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
-          cargo ndk -t arm64-v8a -p 23 build --release
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+          cargo ndk -t arm64-v8a build --release
       - name: Copy native library
         run: |
           mkdir -p app/src/main/jniLibs/arm64-v8a
