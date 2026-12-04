@@ -25,6 +25,7 @@ class MainActivity : Activity() {
         private const val BUNDLE_MAGIC = 0x4145424E
         private const val BUNDLE_VERSION = 1
         private const val MAX_BYTES = 48 * 1024 * 1024
+        private const val MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
         private const val MAX_FILES = 256
         init { System.loadLibrary("aether") }
     }
@@ -203,7 +204,7 @@ class MainActivity : Activity() {
         status.text = "READING AETHER ARCHIVE…"
         Thread {
             try {
-                val archive = readLimited(uri, MAX_BYTES)
+                val archive = readLimited(uri, MAX_ARCHIVE_BYTES)
                 runOnUiThread { status.text = "AETHER CM IS DECODING…" }
                 val decoded = nativeDecompress(archive)
                 val entries = decodeBundle(decoded)
