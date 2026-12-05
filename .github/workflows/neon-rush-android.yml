@@ -78,6 +78,9 @@ jobs:
           print("Camera and touch-control fixes applied")
           PY
 
+      - name: Generate low-poly free-drive city
+        run: python3 .github/scripts/make_city.py NeonRush/app/src/main/cpp/main.cpp
+
       - name: Upload fixed source for review
         uses: actions/upload-artifact@v4
         with:
