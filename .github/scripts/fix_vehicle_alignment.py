@@ -10,14 +10,6 @@ def once(old, new, label):
         raise SystemExit(f"{label}: expected one anchor, got {n}")
     s = s.replace(old, new, 1)
 
-# Keep the steering input centred on the visible wheel and give the finger a
-# useful travel range without making full lock twitchy.
-once(
-    "steering = clampf((px - 0.20f) / 0.16f, -1.0f, 1.0);",
-    "steering = clampf((px - 0.20f) / 0.20f, -1.0f, 1.0);",
-    "wheel sensitivity",
-)
-
 # The rendered car and movement vector use forward=(sin(yaw), 0, cos(yaw)).
 # Positive steering therefore increments yaw. Reverse steering is inverted.
 once(

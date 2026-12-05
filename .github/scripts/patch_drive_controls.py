@@ -101,7 +101,7 @@ handler = r'''static int32_t onInput(android_app* app, AInputEvent* ev) {
             float py = AMotionEvent_getY(ev, i) / (float)e->h;
             if (py < 0.55f) continue;
             if (px < 0.42f) {
-                steering = clampf((px - 0.20f) / 0.16f, -1.0f, 1.0f);
+                steering = clampf((px - 0.20f) / 0.20f, -1.0f, 1.0f);
             } else if (px < 0.66f) BRAKE = true;
             else if (px < 0.82f) DRIFT = true;
             else GAS = true;
