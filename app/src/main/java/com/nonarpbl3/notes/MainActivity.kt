@@ -35,7 +35,7 @@ class MainActivity : Activity() {
   val root=LinearLayout(this).apply{orientation=1;setPadding(dp(20),dp(26),dp(20),dp(14));setBackgroundColor(bg)}
   root.addView(TextView(this).apply{text="Заметки";textSize=30f;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD})
   root.addView(TextView(this).apply{text="Локально. Быстро. На Rust.";textSize=13f;setTextColor(muted);setPadding(0,dp(4),0,dp(16))})
-  search=EditText(this).apply{hint="Поиск по заметкам";singleLine=true;textSize=15f;setPadding(dp(14),0,dp(14),0);background=shape(Color.WHITE,dp(13))}
+  search=EditText(this).apply{hint="Поиск по заметкам";setSingleLine(true);textSize=15f;setPadding(dp(14),0,dp(14),0);background=shape(Color.WHITE,dp(13))}
   root.addView(search,LinearLayout.LayoutParams(-1,dp(48)))
   search.addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,st:Int,c:Int,a:Int){};override fun onTextChanged(s:CharSequence?,st:Int,b:Int,c:Int){render()};override fun afterTextChanged(s:Editable?) {}})
   count=TextView(this).apply{setTextColor(muted);textSize=12f;setPadding(dp(2),dp(14),0,dp(8))}
