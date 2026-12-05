@@ -80,7 +80,7 @@ lines=["// Generated low-poly city meshes; baked from modular source assets.","s
 for name,parts in assets.items():
     rows=[]
     for mesh in parts:
-        mesh=mesh.copy()
+        # Read generated meshes directly; copying face visuals pulls scipy unnecessarily.
         verts=np.asarray(mesh.vertices); faces=np.asarray(mesh.faces)
         fc=np.asarray(mesh.visual.face_colors)
         for fi,face in enumerate(faces):
