@@ -1,0 +1,74 @@
+name: Neon Rush 3D Android APK
+
+on:
+  push:
+    branches:
+      - neon-rush-cpp-android
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Locate Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          test -d "$SDK_ROOT"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+
+      - name: Install Android SDK, NDK and CMake
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
+
+      - name: Restore supplied C++ project
+        run: |
+          cat NeonRush.part0 NeonRush.part1 > /tmp/NeonRush.zip.b64
+          test "$(wc -c < /tmp/NeonRush.zip.b64)" -eq 25032
+          base64 --decode /tmp/NeonRush.zip.b64 > /tmp/NeonRush.zip
+          unzip -t /tmp/NeonRush.zip
+          unzip -q /tmp/NeonRush.zip -d .
+          test -s NeonRush/app/src/main/cpp/main.cpp
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        working-directory: NeonRush
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Verify APK and ARM64 native library
+        run: |
+          APK="NeonRush/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libgame\.so'
+          mkdir -p output
+          cp "$APK" output/Neon-Rush-3D-Android-arm64.apk
+          sha256sum output/Neon-Rush-3D-Android-arm64.apk
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-rush-3d-android-arm64
+          path: output/Neon-Rush-3D-Android-arm64.apk
+          if-no-files-found: error
+          retention-days: 14
