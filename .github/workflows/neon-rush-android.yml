@@ -88,6 +88,7 @@ jobs:
           python3 .github/scripts/integrate_city_models.py
           python3 .github/scripts/enhance_city_scene.py
           python3 .github/scripts/patch_drive_controls.py
+          python3 .github/scripts/fix_vehicle_alignment.py
           test -s NeonRush/app/src/main/cpp/city_models_generated.h
 
       - name: Upload fixed source for review
