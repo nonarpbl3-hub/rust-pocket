@@ -52,47 +52,26 @@ jobs:
           from pathlib import Path
           p = Path("NeonRush/app/src/main/cpp/main.cpp")
           s = p.read_text(encoding="utf-8")
-          old = """        float fov = (56.0f + 20.0f * spd01 + 6.0f * boostK) * PI / 180.0f;
-                  float asp = HW / HH;
-
-                  // камера
-                  V3 eye = trackPos(s - 9.0f, camX) + V3{0, 3.3f - 0.3f * spd01, 0};
-                  float sk = shake * 0.35f + spd01 * 0.02f + boostK * 0.05f;
-                  eye = eye + V3{rnd(-1, 1) * sk, rnd(-1, 1) * sk, rnd(-1, 1) * sk};
-                  V3 tgt = trackPos(s + 18.0f, camX * 0.4f) + V3{0, 1.4f, 0};
-          """
-          new = """        // Narrower FOV keeps the player car readable at high speed.
-                  float fov = (52.0f + 12.0f * spd01 + 3.0f * boostK) * PI / 180.0f;
-                  float asp = HW / HH;
-
-                  // Clear third-person chase camera: elevated and behind the car.
-                  // The player vehicle stays visible while the road remains in view.
-                  V3 eye = trackPos(s - 10.0f, camX) + V3{0, 6.4f - 0.4f * spd01, 0};
-                  float sk = shake * 0.22f + spd01 * 0.008f + boostK * 0.025f;
-                  eye = eye + V3{rnd(-1, 1) * sk, rnd(-1, 1) * sk, rnd(-1, 1) * sk};
-                  V3 tgt = trackPos(s + 13.0f, camX * 0.35f) + V3{0, 1.25f, 0};
-          """
-          if old not in s:
-              raise SystemExit("Expected original camera block was not found")
-          s = s.replace(old, new, 1)
-          s = s.replace("V3 up = norm(up0 + rt * (-vx * 0.006f));",
-                        "V3 up = norm(up0 + rt * (-vx * 0.003f));", 1)
-          old_hud = """            float ay = HH * 0.62f;
-                      tri2(60, ay, 170, ay - 75, 170, ay + 75, {1, 1, 1, 0.08f + (inL ? 0.25f : 0.0f)});
-                      tri2(HW - 60, ay, HW - 170, ay - 75, HW - 170, ay + 75, {1, 1, 1, 0.08f + (inR ? 0.25f : 0.0f)});
-          """
-          new_hud = """            float ay = HH * 0.64f;
-                      // Visible touch pads clarify the steering zones.
-                      circle2(125, ay, 92, {0.02f, 0.04f, 0.12f, 0.52f}, 32);
-                      circle2(HW - 125, ay, 92, {0.02f, 0.04f, 0.12f, 0.52f}, 32);
-                      circle2(125, ay, 82, {0.18f, 0.78f, 1.0f, inL ? 0.36f : 0.16f}, 32);
-                      circle2(HW - 125, ay, 82, {1.0f, 0.30f, 0.78f, inR ? 0.36f : 0.16f}, 32);
-                      tri2(55, ay, 185, ay - 78, 185, ay + 78, {1, 1, 1, inL ? 0.95f : 0.78f});
-                      tri2(HW - 55, ay, HW - 185, ay - 78, HW - 185, ay + 78, {1, 1, 1, inR ? 0.95f : 0.78f});
-          """
-          if old_hud not in s:
-              raise SystemExit("Expected original HUD controls block was not found")
-          s = s.replace(old_hud, new_hud, 1)
+          replacements = [
+              ("        float fov = (56.0f + 20.0f * spd01 + 6.0f * boostK) * PI / 180.0f;",
+               "        // Narrower FOV keeps the player car readable at high speed.\n        float fov = (52.0f + 12.0f * spd01 + 3.0f * boostK) * PI / 180.0f;"),
+              ("        V3 eye = trackPos(s - 9.0f, camX) + V3{0, 3.3f - 0.3f * spd01, 0};",
+               "        // Elevated third-person chase camera, clearly behind the player car.\n        V3 eye = trackPos(s - 10.0f, camX) + V3{0, 6.4f - 0.4f * spd01, 0};"),
+              ("        float sk = shake * 0.35f + spd01 * 0.02f + boostK * 0.05f;",
+               "        float sk = shake * 0.22f + spd01 * 0.008f + boostK * 0.025f;"),
+              ("        V3 tgt = trackPos(s + 18.0f, camX * 0.4f) + V3{0, 1.4f, 0};",
+               "        V3 tgt = trackPos(s + 13.0f, camX * 0.35f) + V3{0, 1.25f, 0};"),
+              ("        V3 up = norm(up0 + rt * (-vx * 0.006f));",
+               "        V3 up = norm(up0 + rt * (-vx * 0.003f));"),
+              ("            float ay = HH * 0.62f;",
+               "            float ay = HH * 0.64f;\n            // Visible touch pads clarify the steering zones.\n            circle2(125, ay, 92, {0.02f, 0.04f, 0.12f, 0.52f}, 32);\n            circle2(HW - 125, ay, 92, {0.02f, 0.04f, 0.12f, 0.52f}, 32);\n            circle2(125, ay, 82, {0.18f, 0.78f, 1.0f, inL ? 0.36f : 0.16f}, 32);\n            circle2(HW - 125, ay, 82, {1.0f, 0.30f, 0.78f, inR ? 0.36f : 0.16f}, 32);\n            tri2(55, ay, 185, ay - 78, 185, ay + 78, {1, 1, 1, inL ? 0.95f : 0.78f});\n            tri2(HW - 55, ay, HW - 185, ay - 78, HW - 185, ay + 78, {1, 1, 1, inR ? 0.95f : 0.78f});"),
+              ("            tri2(60, ay, 170, ay - 75, 170, ay + 75, {1, 1, 1, 0.08f + (inL ? 0.25f : 0.0f)});", ""),
+              ("            tri2(HW - 60, ay, HW - 170, ay - 75, HW - 170, ay + 75, {1, 1, 1, 0.08f + (inR ? 0.25f : 0.0f)});", "")
+          ]
+          for old, new in replacements:
+              if old not in s:
+                  raise SystemExit("Patch anchor missing: " + old[:70])
+              s = s.replace(old, new, 1)
           p.write_text(s, encoding="utf-8")
           print("Camera and touch-control fixes applied")
           PY
