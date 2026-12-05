@@ -379,7 +379,8 @@ new_update_start = """        if (st == MENU) {
             if (v > 0.0f) v = std::max(0.0f, v - 38.0f * dt);
             else v = std::max(-12.0f, v - 13.0f * dt);
         } else v *= expf(-0.42f * dt);
-        if (fabsf(v) > 0.7f) yaw -= steer * (0.95f + std::min(1.0f, fabsf(v) / 22.0f)) * dt;
+        // Steering sign matches the on-screen LEFT/RIGHT buttons and vehicle forward axis.
+        if (fabsf(v) > 0.7f) yaw += steer * (0.95f + std::min(1.0f, fabsf(v) / 22.0f)) * dt;
         boost = false; boostK = 0;
 
         const float oldX = -x, oldZ = s;
