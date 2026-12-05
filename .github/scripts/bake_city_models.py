@@ -143,5 +143,5 @@ for name,mesh in assets.items():
     lines.extend("{"+",".join(f"{v:.5f}f" for v in row)+"}," for row in rows)
     lines.append("};"); lines.append(f"static constexpr int CITY_{name.upper()}_N = {len(rows)};")
     print(name,"triangles",len(faces))
-OUT.write_text("\\n".join(lines)+"\\n",encoding="utf-8")
+OUT.write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
 print("Wrote",OUT,OUT.stat().st_size,"bytes")
