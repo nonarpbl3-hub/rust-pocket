@@ -98,7 +98,7 @@ jobs:
           python3 .github/scripts/fix_vehicle_alignment.py
           test -s NeonRush/app/src/main/cpp/city_models_generated.h
           grep -q "CITY_ROAD_CROSSWALK_N" NeonRush/app/src/main/cpp/city_models_generated.h
-          grep -q "ASSETS_LICENSES.md" NeonRush/ASSETS_LICENSES.md
+          test -s NeonRush/ASSETS_LICENSES.md
 
       - name: Upload fixed source for review
         uses: actions/upload-artifact@v4

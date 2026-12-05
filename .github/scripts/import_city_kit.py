@@ -56,14 +56,7 @@ def load_meshes(path: Path):
 def get_face_colours(mesh):
     count = len(mesh.faces)
     visual = mesh.visual
-    # The pack uses one flat PBR colour per material/mesh. GLB import usually
-    # exposes this as face colours; material fallback handles importer variants.
-    try:
-        colours = np.asarray(visual.face_colors)
-        if colours.ndim == 2 and len(colours) == count:
-            return colours[:, :3].astype(np.float32) / 255.0
-    except Exception:
-        pass
+    # Preserve GLB PBR base colours before trimesh's generic face-colour fallback.
     material = getattr(visual, "material", None)
     factor = getattr(material, "baseColorFactor", None) if material is not None else None
     if factor is not None:
@@ -71,6 +64,12 @@ def get_face_colours(mesh):
         if rgb.max() > 1.0:
             rgb /= 255.0
         return np.tile(np.clip(rgb, 0.0, 1.0), (count, 1))
+    try:
+        colours = np.asarray(visual.face_colors)
+        if colours.ndim == 2 and len(colours) == count:
+            return colours[:, :3].astype(np.float32) / 255.0
+    except Exception:
+        pass
     try:
         colours = np.asarray(visual.vertex_colors)
         if colours.ndim == 2 and len(colours) == len(mesh.vertices):

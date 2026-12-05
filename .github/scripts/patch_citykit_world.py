@@ -159,10 +159,15 @@ old_markings = r'''    for(int k=ix-3;k<=ix+3;k++) {
 '''
 replace_once(old_markings, "", "remove duplicate procedural road markings")
 
-replace_once(
-    "    std::vector<CityBuilding> bs;",
-    "    drawCityRoadTiles(ix, iz);\n    std::vector<CityBuilding> bs;",
-    "place CC0 road network before block props",
+build_at = s.find("static void buildCity(")
+vector_at = s.find("    std::vector<CityBuilding> bs;", build_at)
+if build_at < 0 or vector_at < 0:
+    raise SystemExit("place CC0 road network: buildCity insertion point missing")
+vector_marker = "    std::vector<CityBuilding> bs;"
+s = s[:vector_at] + s[vector_at:].replace(
+    vector_marker,
+    "    drawCityRoadTiles(ix, iz);\n" + vector_marker,
+    1,
 )
 
 p.write_text(s, encoding="utf-8")
