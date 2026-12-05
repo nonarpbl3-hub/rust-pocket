@@ -41,7 +41,7 @@ once(
             smoothedTarget = tgt;
             chaseCameraReady = true;
         } else {
-            const float cameraEase = 1.0f - expf(-dt * 7.0f);
+            const float cameraEase = 0.14f;
             smoothedEye.x += (eye.x - smoothedEye.x) * cameraEase;
             smoothedEye.y += (eye.y - smoothedEye.y) * cameraEase;
             smoothedEye.z += (eye.z - smoothedEye.z) * cameraEase;
