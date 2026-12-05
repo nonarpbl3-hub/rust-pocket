@@ -81,15 +81,24 @@ jobs:
       - name: Generate low-poly free-drive city
         run: python3 .github/scripts/make_city.py NeonRush/app/src/main/cpp/main.cpp
 
-      - name: Bake and integrate detailed low-poly 3D models
+      - name: Download and verify CC0 city asset kit
+        run: |
+          git clone https://github.com/kayquer/kit-cidade-lowpoly.git /tmp/kit-cidade-lowpoly
+          git -C /tmp/kit-cidade-lowpoly checkout --detach 54e61f6a26ab61f72dab6753ae66aa9b5da51a9e
+          grep -qi "CC0 1.0" /tmp/kit-cidade-lowpoly/LICENSE
+
+      - name: Bake and integrate CC0 city kit
         run: |
           python3 -m pip install --quiet numpy scipy trimesh
-          python3 .github/scripts/bake_city_models.py
+          python3 .github/scripts/import_city_kit.py /tmp/kit-cidade-lowpoly
           python3 .github/scripts/integrate_city_models.py
           python3 .github/scripts/enhance_city_scene.py
+          python3 .github/scripts/patch_citykit_world.py
           python3 .github/scripts/patch_drive_controls.py
           python3 .github/scripts/fix_vehicle_alignment.py
           test -s NeonRush/app/src/main/cpp/city_models_generated.h
+          grep -q "CITY_ROAD_CROSSWALK_N" NeonRush/app/src/main/cpp/city_models_generated.h
+          grep -q "ASSETS_LICENSES.md" NeonRush/ASSETS_LICENSES.md
 
       - name: Upload fixed source for review
         uses: actions/upload-artifact@v4
