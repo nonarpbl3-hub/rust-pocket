@@ -10,7 +10,7 @@ def once(old, new, label):
         raise SystemExit(f"{label}: expected one anchor, got {n}")
     s = s.replace(old, new, 1)
 
-# The rendered car and movement vector use forward=(sin(yaw), 0, cos(yaw)).
+# The imported vehicle mesh faces +Z. Its yaw-rotated forward vector is (sin(yaw), 0, cos(yaw)); movement must use the same X sign.
 # Positive steering therefore increments yaw. Reverse steering is inverted.
 once(
     "if (fabsf(v) > 0.7f) yaw -= steer * driftGrip * (0.95f + std::min(1.0f, fabsf(v) / 22.0f)) * dt;",
@@ -59,7 +59,7 @@ once(
     "float nextX = oldX - sinf(yaw) * v * dt;\n        float nextZ = oldZ + cosf(yaw) * v * dt;",
     """float slip = (inDrift && fabsf(steer) > 0.08f) ? steer * 0.12f : 0.0f;
         float moveYaw = yaw + slip;
-        float nextX = oldX - sinf(moveYaw) * v * dt;
+        float nextX = oldX + sinf(moveYaw) * v * dt;
         float nextZ = oldZ + cosf(moveYaw) * v * dt;""",
     "drift slip",
 )
