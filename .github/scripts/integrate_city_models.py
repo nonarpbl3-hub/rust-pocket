@@ -40,7 +40,7 @@ assert old in s
 s=s.replace(old,new)
 # Replace traffic cars with detailed model
 old="drawCar(pz,-px,0,0,PALETTE[((gx-gz)%6+6)%6],false,0);"
-new="drawCityMesh(CITY_CAR,CITY_CAR_N,{px,0,pz},1,1,1,((gx+gz)&1)?PI:0);"
+new="drawCar(pz,-px,0,0,PALETTE[((gx-gz)%6+6)%6],false,0);"
 assert old in s
 s=s.replace(old,new)
 # Add traffic signals near selected intersections, facing across road
