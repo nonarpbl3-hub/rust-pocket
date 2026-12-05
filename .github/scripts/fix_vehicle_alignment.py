@@ -13,7 +13,7 @@ def once(old, new, label):
 # Keep the steering input centred on the visible wheel and give the finger a
 # useful travel range without making full lock twitchy.
 once(
-    "steering = clampf((px - 0.20f) / 0.085f, -1.0f, 1.0);",
+    "steering = clampf((px - 0.20f) / 0.16f, -1.0f, 1.0);",
     "steering = clampf((px - 0.20f) / 0.20f, -1.0f, 1.0);",
     "wheel sensitivity",
 )
