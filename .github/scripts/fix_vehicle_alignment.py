@@ -10,14 +10,14 @@ def once(old, new, label):
         raise SystemExit(f"{label}: expected one anchor, got {n}")
     s = s.replace(old, new, 1)
 
-# The imported vehicle mesh faces +Z. Its yaw-rotated forward vector is (sin(yaw), 0, cos(yaw)); movement must use the same X sign.
-# Positive steering therefore increments yaw. Reverse steering is inverted.
+# The camera's screen-right axis is world -X for this +Z-forward view.
+# Positive steering input must decrease yaw to turn right on screen.
 once(
     "if (fabsf(v) > 0.7f) yaw -= steer * driftGrip * (0.95f + std::min(1.0f, fabsf(v) / 22.0f)) * dt;",
     """if (fabsf(v) > 0.7f) {
             const float steerRate = inDrift ? 0.72f : 0.46f;
             const float driveSign = (v >= 0.0f) ? 1.0f : -1.0f;
-            yaw += steer * driveSign * steerRate * (0.65f + std::min(0.55f, fabsf(v) / 55.0f)) * dt;
+            yaw -= steer * driveSign * steerRate * (0.65f + std::min(0.55f, fabsf(v) / 55.0f)) * dt;
         }""",
     "steering direction and rate",
 )
