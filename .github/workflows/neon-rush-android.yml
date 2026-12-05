@@ -81,6 +81,13 @@ jobs:
       - name: Generate low-poly free-drive city
         run: python3 .github/scripts/make_city.py NeonRush/app/src/main/cpp/main.cpp
 
+      - name: Bake and integrate detailed low-poly 3D models
+        run: |
+          python3 -m pip install --quiet numpy trimesh
+          python3 .github/scripts/bake_city_models.py
+          python3 .github/scripts/integrate_city_models.py
+          test -s NeonRush/app/src/main/cpp/city_models_generated.h
+
       - name: Upload fixed source for review
         uses: actions/upload-artifact@v4
         with:
