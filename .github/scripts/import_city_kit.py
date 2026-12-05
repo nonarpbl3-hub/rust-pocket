@@ -83,42 +83,60 @@ def bake_asset(name, relative_path, target_size, rotate_car):
     if not path.is_file():
         raise SystemExit(f"Missing CC0 model: {path}")
     meshes = load_meshes(path)
-    # Merge only after applying glTF node transforms, retaining material colours.
-    mesh = trimesh.util.concatenate(meshes)
+
+    # Preserve each GLB part's own PBR material. Concatenating first loses the
+    # per-part material assignments in trimesh and silently turns the whole city grey.
     if rotate_car:
-        mesh.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [0, 1, 0]))
-    if target_size is not None:
-        bounds = mesh.bounds
-        extent = bounds[1] - bounds[0]
-        if np.any(extent < 1.0e-5):
-            raise SystemExit(f"Degenerate bounds for {relative_path}: {extent}")
-        vertices = np.asarray(mesh.vertices, dtype=np.float64).copy()
-        vertices[:, 0] = (vertices[:, 0] - (bounds[0, 0] + bounds[1, 0]) * 0.5) * target_size[0] / extent[0]
-        vertices[:, 1] = (vertices[:, 1] - bounds[0, 1]) * target_size[1] / extent[1]
-        vertices[:, 2] = (vertices[:, 2] - (bounds[0, 2] + bounds[1, 2]) * 0.5) * target_size[2] / extent[2]
-        mesh.vertices = vertices
-    faces = np.asarray(mesh.faces, dtype=np.int64)
-    colours = get_face_colours(mesh)
-    vertices = np.asarray(mesh.vertices, dtype=np.float64)
+        rotation = trimesh.transformations.rotation_matrix(np.pi, [0, 1, 0])
+        for part in meshes:
+            part.apply_transform(rotation)
+
+    all_vertices = np.vstack([np.asarray(part.vertices, dtype=np.float64) for part in meshes])
+    bounds = np.array([all_vertices.min(axis=0), all_vertices.max(axis=0)])
+    extent = bounds[1] - bounds[0]
+    if np.any(extent < 1.0e-5):
+        raise SystemExit(f"Degenerate bounds for {relative_path}: {extent}")
+
     rows = []
-    for index, face in enumerate(faces):
-        rgb = np.clip(colours[index], 0.0, 1.0)
-        for vertex_index in face:
-            x, y, z = vertices[vertex_index]
-            rows.append((x, y, z, rgb[0], rgb[1], rgb[2]))
-    print(f"{name}: {len(faces)} tris from {relative_path}")
-    return rows
+    palette = set()
+    for part in meshes:
+        vertices = np.asarray(part.vertices, dtype=np.float64).copy()
+        if target_size is not None:
+            vertices[:, 0] = (vertices[:, 0] - (bounds[0, 0] + bounds[1, 0]) * 0.5) * target_size[0] / extent[0]
+            vertices[:, 1] = (vertices[:, 1] - bounds[0, 1]) * target_size[1] / extent[1]
+            vertices[:, 2] = (vertices[:, 2] - (bounds[0, 2] + bounds[1, 2]) * 0.5) * target_size[2] / extent[2]
+
+        faces = np.asarray(part.faces, dtype=np.int64)
+        colours = get_face_colours(part)
+        if len(colours) != len(faces):
+            raise SystemExit(f"Material/face count mismatch in {relative_path}: {len(colours)} vs {len(faces)}")
+        for index, face in enumerate(faces):
+            rgb = np.clip(colours[index], 0.0, 1.0)
+            palette.add(tuple(np.round(rgb, 3)))
+            for vertex_index in face:
+                x, y, z = vertices[vertex_index]
+                rows.append((x, y, z, rgb[0], rgb[1], rgb[2]))
+
+    print(f"{name}: {len(rows)//3} tris from {relative_path}; {len(palette)} material colours")
+    if len(rows) == 0:
+        raise SystemExit(f"No triangles emitted for {relative_path}")
+    return rows, palette
 
 lines = [
     "// Generated from kayquer/kit-cidade-lowpoly (CC0 1.0). Do not edit by hand.",
     "struct CityMeshV { float x,y,z,r,g,b; };",
 ]
+all_material_colours = set()
 for name, (relative_path, target_size, rotate_car) in SPECS.items():
-    rows = bake_asset(name, relative_path, target_size, rotate_car)
+    rows, palette = bake_asset(name, relative_path, target_size, rotate_car)
+    all_material_colours.update(palette)
     lines.append(f"static const CityMeshV CITY_{name}[] = {{")
     lines.extend("{" + ",".join(f"{float(v):.5f}f" for v in row) + "}," for row in rows)
     lines.append("};")
     lines.append(f"static constexpr int CITY_{name}_N = {len(rows)};")
+
+if len(all_material_colours) < 10:
+    raise SystemExit(f"Material colour import failed: only {len(all_material_colours)} unique colours found")
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
