@@ -380,7 +380,8 @@ new_update_start = """        if (st == MENU) {
             else v = std::max(-12.0f, v - 13.0f * dt);
         } else v *= expf(-0.42f * dt);
         // Steering sign matches the on-screen LEFT/RIGHT buttons and vehicle forward axis.
-        if (fabsf(v) > 0.7f) yaw += steer * (0.95f + std::min(1.0f, fabsf(v) / 22.0f)) * dt;
+        // Positive steer is right; forward vector is (-sin(yaw),0,cos(yaw)), so yaw must decrease.
+        if (fabsf(v) > 0.7f) yaw -= steer * (0.95f + std::min(1.0f, fabsf(v) / 22.0f)) * dt;
         boost = false; boostK = 0;
 
         const float oldX = -x, oldZ = s;
