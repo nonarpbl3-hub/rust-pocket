@@ -1,9 +1,11 @@
-name: Neon Rush 3D Android APK
+name: Neon Rush v5 Android APK
 
 on:
   push:
     branches:
       - neon-rush-cpp-android
+    paths:
+      - 'NeonRush-v5-textures.zip'
   workflow_dispatch:
 
 permissions:
@@ -37,76 +39,15 @@ jobs:
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
 
-      - name: Restore supplied C++ project
+      - name: Extract and validate uploaded v5 project
         run: |
-          cat NeonRush.part0 NeonRush.part1 > /tmp/NeonRush.zip.b64
-          test "$(wc -c < /tmp/NeonRush.zip.b64)" -eq 25032
-          base64 --decode /tmp/NeonRush.zip.b64 > /tmp/NeonRush.zip
-          unzip -t /tmp/NeonRush.zip
-          unzip -q /tmp/NeonRush.zip -d .
+          test -s NeonRush-v5-textures.zip
+          unzip -t NeonRush-v5-textures.zip
+          unzip -q NeonRush-v5-textures.zip -d .
+          test -s NeonRush/settings.gradle
+          test -s NeonRush/app/build.gradle
           test -s NeonRush/app/src/main/cpp/main.cpp
-
-      - name: Fix camera and touch controls
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("NeonRush/app/src/main/cpp/main.cpp")
-          s = p.read_text(encoding="utf-8")
-          replacements = [
-              ("        float fov = (56.0f + 20.0f * spd01 + 6.0f * boostK) * PI / 180.0f;",
-               "        // Narrower FOV keeps the player car readable at high speed.\n        float fov = (52.0f + 12.0f * spd01 + 3.0f * boostK) * PI / 180.0f;"),
-              ("        V3 eye = trackPos(s - 9.0f, camX) + V3{0, 3.3f - 0.3f * spd01, 0};",
-               "        // Elevated third-person chase camera, clearly behind the player car.\n        V3 eye = trackPos(s - 10.0f, camX) + V3{0, 6.4f - 0.4f * spd01, 0};"),
-              ("        float sk = shake * 0.35f + spd01 * 0.02f + boostK * 0.05f;",
-               "        float sk = shake * 0.22f + spd01 * 0.008f + boostK * 0.025f;"),
-              ("        V3 tgt = trackPos(s + 18.0f, camX * 0.4f) + V3{0, 1.4f, 0};",
-               "        V3 tgt = trackPos(s + 13.0f, camX * 0.35f) + V3{0, 1.25f, 0};"),
-              ("        V3 up = norm(up0 + rt * (-vx * 0.006f));",
-               "        V3 up = norm(up0 + rt * (-vx * 0.003f));"),
-              ("        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);",
-               "        glDepthMask(GL_TRUE); // Depth clear must be enabled every frame." + chr(10) + "        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);"),
-              ("            float ay = HH * 0.62f;",
-               "            float ay = HH * 0.64f;\n            // Visible touch pads clarify the steering zones.\n            circle2(125, ay, 92, {0.02f, 0.04f, 0.12f, 0.52f}, 32);\n            circle2(HW - 125, ay, 92, {0.02f, 0.04f, 0.12f, 0.52f}, 32);\n            circle2(125, ay, 82, {0.18f, 0.78f, 1.0f, inL ? 0.36f : 0.16f}, 32);\n            circle2(HW - 125, ay, 82, {1.0f, 0.30f, 0.78f, inR ? 0.36f : 0.16f}, 32);\n            tri2(55, ay, 185, ay - 78, 185, ay + 78, {1, 1, 1, inL ? 0.95f : 0.78f});\n            tri2(HW - 55, ay, HW - 185, ay - 78, HW - 185, ay + 78, {1, 1, 1, inR ? 0.95f : 0.78f});"),
-              ("            tri2(60, ay, 170, ay - 75, 170, ay + 75, {1, 1, 1, 0.08f + (inL ? 0.25f : 0.0f)});", ""),
-              ("            tri2(HW - 60, ay, HW - 170, ay - 75, HW - 170, ay + 75, {1, 1, 1, 0.08f + (inR ? 0.25f : 0.0f)});", "")
-          ]
-          for old, new in replacements:
-              if old not in s:
-                  raise SystemExit("Patch anchor missing: " + old[:70])
-              s = s.replace(old, new, 1)
-          p.write_text(s, encoding="utf-8")
-          print("Camera and touch-control fixes applied")
-          PY
-
-      - name: Generate low-poly free-drive city
-        run: python3 .github/scripts/make_city.py NeonRush/app/src/main/cpp/main.cpp
-
-      - name: Download and verify CC0 city asset kit
-        run: |
-          git clone https://github.com/kayquer/kit-cidade-lowpoly.git /tmp/kit-cidade-lowpoly
-          git -C /tmp/kit-cidade-lowpoly checkout --detach 54e61f6a26ab61f72dab6753ae66aa9b5da51a9e
-          grep -qi "CC0 1.0" /tmp/kit-cidade-lowpoly/LICENSE
-
-      - name: Bake and integrate CC0 city kit
-        run: |
-          python3 -m pip install --quiet numpy scipy trimesh
-          python3 .github/scripts/import_city_kit.py /tmp/kit-cidade-lowpoly
-          python3 .github/scripts/integrate_city_models.py
-          python3 .github/scripts/enhance_city_scene.py
-          python3 .github/scripts/patch_citykit_world.py
-          python3 .github/scripts/patch_drive_controls.py
-          python3 .github/scripts/fix_vehicle_alignment.py
-          test -s NeonRush/app/src/main/cpp/city_models_generated.h
-          grep -q "CITY_ROAD_CROSSWALK_N" NeonRush/app/src/main/cpp/city_models_generated.h
-          test -s NeonRush/ASSETS_LICENSES.md
-
-      - name: Upload fixed source for review
-        uses: actions/upload-artifact@v4
-        with:
-          name: neon-rush-fixed-source
-          path: NeonRush/
-          if-no-files-found: error
-          retention-days: 3
+          test -s NeonRush/app/src/main/assets/models/atlas_citybits.png
 
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
@@ -117,20 +58,28 @@ jobs:
         working-directory: NeonRush
         run: gradle --no-daemon --stacktrace :app:assembleDebug
 
-      - name: Verify APK and ARM64 native library
+      - name: Verify installable APK and ARM64 native library
         run: |
           APK="NeonRush/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           unzip -t "$APK"
           unzip -l "$APK" | grep -F 'lib/arm64-v8a/libgame.so'
           mkdir -p output
-          cp "$APK" output/Neon-Rush-3D-Android-arm64.apk
-          sha256sum output/Neon-Rush-3D-Android-arm64.apk
+          cp "$APK" output/Neon-Rush-v5-Android-arm64.apk
+          sha256sum output/Neon-Rush-v5-Android-arm64.apk
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: neon-rush-3d-android-arm64
-          path: output/Neon-Rush-3D-Android-arm64.apk
+          name: neon-rush-v5-android-arm64
+          path: output/Neon-Rush-v5-Android-arm64.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload extracted v5 sources for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-rush-v5-source
+          path: NeonRush/
           if-no-files-found: error
           retention-days: 14
