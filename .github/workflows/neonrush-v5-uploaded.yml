@@ -1,0 +1,60 @@
+name: Build uploaded NeonRush v5
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - NeonRush-v5-textures.zip
+      - .github/workflows/neonrush-v5-uploaded.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout uploaded v5 from main
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK, NDK and CMake
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Extract and validate the exact uploaded archive
+        run: |
+          test -s NeonRush-v5-textures.zip
+          unzip -t NeonRush-v5-textures.zip
+          unzip -q NeonRush-v5-textures.zip -d .
+          test -s NeonRush/settings.gradle
+          test -s NeonRush/app/build.gradle
+          test -s NeonRush/app/src/main/cpp/main.cpp
+          echo "SOURCE_ARCHIVE_SHA256=$(sha256sum NeonRush-v5-textures.zip | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Build debug APK from uploaded v5
+        working-directory: NeonRush
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+      - name: Verify APK and ARM64 library
+        run: |
+          APK="NeonRush/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          unzip -l "$APK" | grep -F 'lib/arm64-v8a/libgame.so'
+          mkdir -p output
+          cp "$APK" output/Neon-Rush-v5-Android-arm64.apk
+          sha256sum output/Neon-Rush-v5-Android-arm64.apk
+          echo "Built from NeonRush-v5-textures.zip on main"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-rush-v5-correct-main-upload
+          path: output/Neon-Rush-v5-Android-arm64.apk
+          if-no-files-found: error
+          retention-days: 14
