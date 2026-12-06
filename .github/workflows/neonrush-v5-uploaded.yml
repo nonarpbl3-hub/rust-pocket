@@ -19,12 +19,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Locate Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          test -d "$SDK_ROOT"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
       - name: Install Android SDK, NDK and CMake
         run: |
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -37,7 +44,6 @@ jobs:
           test -s NeonRush/settings.gradle
           test -s NeonRush/app/build.gradle
           test -s NeonRush/app/src/main/cpp/main.cpp
-          echo "SOURCE_ARCHIVE_SHA256=$(sha256sum NeonRush-v5-textures.zip | cut -d' ' -f1)" >> "$GITHUB_ENV"
       - name: Build debug APK from uploaded v5
         working-directory: NeonRush
         run: gradle --no-daemon --stacktrace :app:assembleDebug
@@ -50,7 +56,6 @@ jobs:
           mkdir -p output
           cp "$APK" output/Neon-Rush-v5-Android-arm64.apk
           sha256sum output/Neon-Rush-v5-Android-arm64.apk
-          echo "Built from NeonRush-v5-textures.zip on main"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
