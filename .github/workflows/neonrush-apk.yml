@@ -35,9 +35,9 @@ jobs:
           test -f NeonRush/app/build.gradle
       - name: Build debug APK
         working-directory: NeonRush
-        env:
-          ANDROID_NDK: ${{ env.ANDROID_SDK_ROOT }}/ndk/26.3.11579264
-        run: gradle --no-daemon assembleDebug
+        run: |
+          export ANDROID_NDK="$ANDROID_SDK_ROOT/ndk/26.3.11579264"
+          gradle --no-daemon assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
