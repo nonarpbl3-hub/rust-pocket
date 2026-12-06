@@ -8,6 +8,7 @@ on:
       - 'NeonRush-v5-textures.zip'
       - 'NeonRush.part0'
       - 'NeonRush.part1'
+      - '.github/workflows/neon-rush-android.yml'
   workflow_dispatch:
 
 permissions:
