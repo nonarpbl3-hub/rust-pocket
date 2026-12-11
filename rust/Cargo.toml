@@ -1,13 +1,22 @@
 [package]
 name = "rustpocket"
-version = "0.1.0"
+version = "2.0.0"
 edition = "2021"
 
 [lib]
+name = "rustpocket"
 crate-type = ["cdylib"]
+
+[dependencies]
+android-activity = { version = "0.6", features = ["native-activity"] }
+ndk = "0.9"
+ndk-sys = "0.6"
+log = "0.4"
+android_logger = "0.14"
 
 [profile.release]
 strip = true
 lto = true
 codegen-units = 1
 panic = "abort"
+opt-level = 3
